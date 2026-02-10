@@ -1,0 +1,47 @@
+# Core dependencies for Closer Bot Phase 1
+httpx>=0.27.0
+python-dotenv>=1.0.0
+tenacity>=8.2.0
+
+# Logging
+python-json-logger>=2.0.7
+
+# FastAPI Web Framework
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-multipart==0.0.6
+
+# Database
+sqlalchemy==2.0.25
+alembic==1.13.1
+
+# HTTP Client (additional)
+aiohttp==3.9.1
+
+# Data Validation
+pydantic==2.5.3
+pydantic-settings==2.1.0
+
+# Slack SDK
+slack-sdk==3.26.2
+
+# Google Gemini
+google-generativeai==0.3.2
+
+# Salesforce
+simple-salesforce==1.12.4
+
+# Date/Time
+python-dateutil==2.8.2
+
+# Testing (optional but recommended)
+pytest==7.4.4
+pytest-asyncio==0.23.3
+pytest-cov==4.1.0
+#httpx-mock>=0.11.0
+
+# Development tools
+black==23.12.1
+isort==5.13.2
+flake8==7.0.0
+mypy==1.8.0
