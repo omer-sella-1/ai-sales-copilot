@@ -31,6 +31,7 @@ ai-sales-copilot/
 │   ├── gong.py                    # Gong API client
 │   ├── slack.py                   # Slack SDK wrapper
 │   ├── gemini.py                  # Google Gemini AI client
+│   ├── sales_stage_extractor.py   # Parse sales guide for stage requirements
 │   ├── cognism.py                 # Cognism enrichment API
 │   ├── dns_tech_stack.py          # DNS-based tech detection
 │   ├── outreach.py                # Outreach.io integration
@@ -38,22 +39,28 @@ ai-sales-copilot/
 │   └── progress_manager.py        # Deal progress tracking
 │
 ├── scripts/                       # Utility scripts
-│   └── discover_opportunity_fields.py   # Salesforce field explorer
+│   ├── discover_opportunity_fields.py   # Salesforce field explorer
+│   ├── test_stage_extractor.py          # Test sales stage guide parser
+│   ├── test_stage_guide_integration.py  # Test end-to-end AI integration
+│   └── test_stage_guide_loading.py      # Test stage guide loading
 │
 ├── data/                          # Database and data files
 │   └── copilot.db                 # SQLite database (created on first run)
 │
 ├── docs/                          # Documentation
-│   └── context/                   # Context management files
-│       ├── problem-context.md
-│       ├── architecture.md
-│       ├── techstack.md
-│       ├── project-structure.md   # This file
-│       ├── getting-started.md
-│       ├── integrations.md
-│       ├── webhook-flow.md
-│       ├── coding-conventions.md
-│       └── deployment.md
+│   ├── context/                   # Context management files
+│   │   ├── problem-context.md
+│   │   ├── architecture.md
+│   │   ├── techstack.md
+│   │   ├── project-structure.md   # This file
+│   │   ├── getting-started.md
+│   │   ├── integrations.md
+│   │   ├── webhook-flow.md
+│   │   ├── coding-conventions.md
+│   │   └── deployment.md
+│   ├── professional_reference/    # Sales methodology and guides
+│   │   └── sales_guide.md         # Full Torq Sales Cycle (7 stages)
+│   └── STAGE_GUIDE_INTEGRATION.md # How AI uses sales guide for assessments
 │
 ├── closer-bot-docs/               # Original project planning docs
 │   ├── 00-project-overview.md
@@ -245,7 +252,15 @@ ai-sales-copilot/
 **`services/gemini.py`** - Gemini AI client
 - Generate text with prompts
 - Handle API errors and retries
+- Stage-aware assessments using sales guide
 - Used by `update_message_builder.py`
+
+**`services/sales_stage_extractor.py`** - Sales guide parser
+- Parses `docs/professional_reference/sales_guide.md`
+- Maps Salesforce stage names to guide sections
+- Extracts entry/exit conditions, required fields, red flags
+- Provides stage-specific context to AI
+- Allows non-technical updates to sales methodology
 
 ## Naming Conventions
 

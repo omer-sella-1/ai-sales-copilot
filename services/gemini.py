@@ -14,6 +14,7 @@ import logging
 from datetime import datetime
 from typing import Optional, Dict, Any
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
+from services.sales_stage_extractor import sales_stage_extractor
 
 logger = logging.getLogger(__name__)
 
@@ -451,6 +452,15 @@ Analyze this conversation and extract key insights.
         """
         logger.info(f"Generating update for opportunity: {context.get('opportunity', {}).get('name')}")
 
+        # Get stage-specific guidance from sales guide
+        current_stage = context.get('opportunity', {}).get('stage')
+        stage_guide = None
+        if current_stage:
+            stage_guide = sales_stage_extractor.get_stage_guide(current_stage)
+            if stage_guide:
+                logger.info(f"Loaded stage guide for '{current_stage}'")
+
+        # Build system instruction with stage-specific guidance
         system_instruction = """You are an expert sales assistant analyzing opportunity updates.
 
 Your task is to provide actionable insights based on:
@@ -458,13 +468,14 @@ Your task is to provide actionable insights based on:
 - Recent Gong call data and customer conversations
 - Previous Slack channel discussions
 - Changes in opportunity fields
+- Sales stage requirements and best practices
 
 Generate a concise analysis covering:
 1. Key Changes: What changed and why it matters
 2. Deal Health: Current status and risks
-3. MEDDICC Assessment: Gaps and strengths
-4. Next Steps: 2-3 specific recommended actions
-5. Red Flags: Any concerns or blockers
+3. Stage Assessment: Compare current data against stage requirements (entry/exit conditions, required fields)
+4. Red Flags: Any concerns, blockers, or missing critical information
+5. Next Steps: 2-3 specific recommended actions based on stage requirements
 
 IMPORTANT FORMATTING RULES (Slack mrkdwn format):
 - Use *text* (single asterisks) for bold
@@ -475,6 +486,24 @@ IMPORTANT FORMATTING RULES (Slack mrkdwn format):
 - Keep formatting simple and clean
 
 Be specific, data-driven, and actionable. Focus on what the sales rep should do next."""
+
+        # Add stage guide to system instruction if available
+        if stage_guide:
+            system_instruction += f"""
+
+---
+
+SALES STAGE GUIDE FOR CURRENT STAGE:
+
+{stage_guide}
+
+Use this guide to assess:
+- Are entry conditions met?
+- Are required fields populated?
+- Are there any red flags present?
+- What next-step actions are recommended?
+- Is the opportunity ready to exit this stage?
+"""
 
         # Build user prompt from context
         opp = context.get('opportunity', {})

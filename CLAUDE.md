@@ -46,6 +46,7 @@ curl -X POST http://localhost:8000/webhooks/salesforce/opportunity \
 - **Salesforce**: Use `scripts/discover_opportunity_fields.py` to explore fields
 - **Gong**: Service includes graceful failure handling
 - **Slack**: Test channel creation with test opportunity data
+- **Sales Stage Guide**: Use `scripts/test_stage_extractor.py` to test stage extraction
 
 ### Database Management
 ```bash
@@ -78,6 +79,7 @@ sqlite3 data/copilot.db "SELECT * FROM opportunity_channel_mappings;"
 - ✅ AI-powered insights with Gemini 2.0 Flash
 - ✅ Intelligent deal health assessments and MEDDICC analysis
 - ✅ Stage change tracking with conversation continuity
+- ✅ **Sales stage guide integration** - AI flags missing fields and red flags per stage
 
 **Next**: Phase 2 - Proactive Intelligence (see `closer-bot-docs/phases/`)
 
@@ -95,6 +97,8 @@ sqlite3 data/copilot.db "SELECT * FROM opportunity_channel_mappings;"
 - Phase planning: `closer-bot-docs/`
 - Webhook setup: `WEBHOOK_SETUP.md`
 - Implementation details: `WEBHOOK_IMPLEMENTATION_SUMMARY.md`
+- **Sales stage guide integration**: `docs/STAGE_GUIDE_INTEGRATION.md`
+- Sales cycle guide (editable): `docs/professional_reference/sales_guide.md`
 
 ---
 Last updated: 2026-02-10

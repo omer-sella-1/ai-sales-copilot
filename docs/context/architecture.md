@@ -119,10 +119,20 @@
 #### Gemini Service (`services/gemini.py`)
 - Generate AI-powered insights (gemini-2.0-flash)
 - Analyze opportunity + Gong AI + Slack context
+- **Stage-specific guidance**: Loads sales cycle requirements for current stage
 - Produce intelligent deal health assessments
 - Identify MEDDICC gaps and red flags
-- Recommend specific next steps
+- **Flag missing fields**: Compare against stage requirements
+- **Detect red flags**: Check for blockers defined in sales guide
+- Recommend specific next steps based on stage
 - Fallback to basic template on API errors
+
+#### Sales Stage Extractor (`services/sales_stage_extractor.py`)
+- Parse sales guide markdown (`docs/professional_reference/sales_guide.md`)
+- Map Salesforce stage names to guide sections
+- Extract stage-specific requirements (entry/exit conditions, required fields, red flags)
+- Provide context to AI for stage-aware assessments
+- Non-technical users can update sales guide without code changes
 
 #### Additional Services
 - `services/cognism.py` - Contact enrichment
@@ -197,13 +207,21 @@
 8. Fetch Slack channel history (if stage change)
    └─ Get recent messages for context continuity
    ↓
-9. Generate AI message (Gemini 2.0 Flash)
-   ├─ Input: Opportunity (455 fields) + Gong AI + Slack
-   ├─ Output: AI insights in Slack mrkdwn format
-   ├─ Format into Slack Block Kit blocks
-   └─ Fallback: Basic template if AI fails
+9. Load sales stage guide (NEW)
+   ├─ Get opportunity's current stage
+   ├─ Extract stage section from sales guide markdown
+   ├─ Include entry/exit conditions, required fields, red flags
+   └─ Pass to AI as context for stage-specific assessment
    ↓
-10. Post message to Slack
+10. Generate AI message (Gemini 2.0 Flash)
+    ├─ Input: Opportunity (455 fields) + Gong AI + Slack + Stage Guide
+    ├─ AI assesses deal health against stage requirements
+    ├─ Flags missing required fields and red flags
+    ├─ Output: AI insights in Slack mrkdwn format
+    ├─ Format into Slack Block Kit blocks
+    └─ Fallback: Basic template if AI fails
+    ↓
+11. Post message to Slack
     ├─ Send via Slack API
     ├─ Store in DB
     └─ Log success/failure

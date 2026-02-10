@@ -88,17 +88,28 @@ This document traces the complete flow of a Salesforce webhook from receipt to S
        │
        ▼
 ┌─────────────────────────────────────────────────────────┐
-│ Step 9: Build AI Message                                │
+│ Step 9: Load Sales Stage Guide (NEW)                   │
+│ - services/sales_stage_extractor.py                    │
+│ - Parse docs/professional_reference/sales_guide.md     │
+│ - Extract stage-specific requirements                   │
+│ - Entry/exit conditions, required fields, red flags    │
+│ - Provide AI context for stage assessment              │
+└──────┬──────────────────────────────────────────────────┘
+       │
+       ▼
+┌─────────────────────────────────────────────────────────┐
+│ Step 10: Build AI Message                               │
 │ - app/services/update_message_builder.py               │
-│ - Input: Opportunity + Gong + Slack + Stage            │
-│ - Call Gemini AI for analysis                           │
+│ - Input: Opportunity + Gong + Slack + Stage Guide      │
+│ - Call Gemini AI for stage-aware analysis              │
+│ - AI flags missing fields and red flags                │
 │ - Generate Slack Block Kit message                      │
 │ - If AI fails → Use fallback template                   │
 └──────┬──────────────────────────────────────────────────┘
        │
        ▼
 ┌─────────────────────────────────────────────────────────┐
-│ Step 10: Post to Slack                                  │
+│ Step 11: Post to Slack                                  │
 │ - app/services/slack_sender.py                         │
 │ - Post message with Block Kit                          │
 │ - Store in slack_messages table                        │
@@ -107,7 +118,7 @@ This document traces the complete flow of a Salesforce webhook from receipt to S
        │
        ▼
 ┌─────────────────────────────────────────────────────────┐
-│ Step 11: Update Database                                │
+│ Step 12: Update Database                                │
 │ - Mark webhook_event as "completed" or "failed"        │
 │ - Store processing logs                                 │
 │ - Record timing metrics                                 │
@@ -329,7 +340,56 @@ except Exception as e:
 
 **Duration**: 1-2 seconds
 
-### Step 9: AI Message Generation
+### Step 9: Load Sales Stage Guide
+
+**File**: `services/sales_stage_extractor.py`
+**Class**: `SalesStageExtractor`
+
+**What Happens**:
+1. Get the opportunity's current stage (e.g., "Qualification", "POC")
+2. Load and parse `docs/professional_reference/sales_guide.md`
+3. Map Salesforce stage name to guide section using mapping table
+4. Extract the full stage section including:
+   - Entry Conditions: What's needed to enter this stage
+   - Exit Conditions: What's needed to exit/advance
+   - Required Opportunity Fields: Must-have data for this stage
+   - Red Flags: Warning signs to watch for
+   - Next-Step Actions: Recommended actions
+5. Return stage-specific text to pass to AI
+
+**Example Extracted Content** (for "Qualification" stage):
+```markdown
+## Stage 2: Qualification
+
+### Entry Conditions
+- RSM call completed
+- Champion hypothesis exists
+
+### Exit Conditions
+- Evaluation meeting scheduled
+
+### Required Opportunity Fields
+- Champion identified: Name and influence level
+- Detailed pain & impact: Metrics/areas affected
+- Decision roles: Who is involved
+
+### Red Flags
+- Champion unempowered or absent
+- No measurable impact or metrics
+
+### Next-Step Actions
+- Run discovery to uncover metrics
+- Prepare Evaluation meeting invite
+```
+
+**Stage Mapping**:
+- Salesforce stages like "Discovery", "Qualification" → "Stage 2: Qualification"
+- "POC", "Technical Validation" → "Stage 4: Technical Validation"
+- Customizable in the markdown file (non-technical edits)
+
+**Duration**: <50ms (file read + parse)
+
+### Step 10: AI Message Generation
 
 **File**: `app/services/update_message_builder.py`
 **Class**: `UpdateMessageBuilder`
@@ -339,9 +399,10 @@ except Exception as e:
    - Opportunity data (all 455 fields, MEDDIC scores, pain/value)
    - Gong AI content (full briefs, key points from calls)
    - Slack conversation history and recent discussion
+   - **Sales stage guide** (entry/exit conditions, required fields, red flags)
    - Event type (created, stage_changed, etc.)
-2. Call Gemini `gemini-2.0-flash` with system instruction + context
-3. Receive AI-generated insights in Slack mrkdwn format
+2. Call Gemini `gemini-2.0-flash` with system instruction + context + stage guide
+3. Receive AI-generated insights in Slack mrkdwn format with stage-specific assessment
 4. Build Slack Block Kit blocks:
    - Header with event emoji and opportunity name
    - Key metrics fields (stage, amount, close date, MEDDICC)
@@ -357,12 +418,14 @@ You are an expert sales assistant analyzing opportunity updates.
 Generate a concise analysis covering:
 1. Key Changes: What changed and why it matters
 2. Deal Health: Current status and risks
-3. MEDDICC Assessment: Gaps and strengths
-4. Next Steps: 2-3 specific recommended actions
-5. Red Flags: Any concerns or blockers
+3. Stage Assessment: Compare against stage requirements (entry/exit, required fields)
+4. Red Flags: Missing fields, blockers, or concerns per stage guide
+5. Next Steps: Specific actions based on stage requirements
 
 Use *bold* (single asterisks) for Slack mrkdwn format.
 Be specific, data-driven, and actionable.
+
+[Stage guide is included in the system instruction with requirements for current stage]
 ```
 
 **Context Sent to AI**:
@@ -425,7 +488,7 @@ blocks = [
 ]
 ```
 
-### Step 10: Post to Slack
+### Step 11: Post to Slack
 
 **File**: `app/services/slack_sender.py`
 **Class**: `SlackSender`
@@ -465,7 +528,7 @@ blocks = [
 
 **Duration**: 1-2 seconds
 
-### Step 11: Database Update
+### Step 12: Database Update
 
 **What Happens**:
 1. Update `webhook_events` table:
